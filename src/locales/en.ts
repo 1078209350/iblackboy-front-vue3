@@ -552,8 +552,6 @@ export default {
   menu: {
     menuName: 'Menu name',
     icon: 'Icon',
-    // 权限
-    permission: 'Permission',
     component: 'Component',
     path: 'Path',
     status: 'Status',
@@ -563,8 +561,6 @@ export default {
     breadcrumb: 'Breadcrumb',
     affix: 'Affix',
     noTagsView: 'No tags view',
-    activeMenu: 'Active menu',
-    canTo: 'Can to',
     name: 'Name'
   },
   role: {

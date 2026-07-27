@@ -3,10 +3,14 @@ import { PropType, ref } from 'vue'
 import { Descriptions, DescriptionsSchema } from '@/components/Descriptions'
 import { Icon } from '@/components/Icon'
 import { ElTag } from 'element-plus'
+import { useI18n } from '@/hooks/web/useI18n'
+import type { MenuVO } from '@/api/menu/types'
+
+const { t } = useI18n()
 
 defineProps({
   currentRow: {
-    type: Object as PropType<any>,
+    type: Object as PropType<MenuVO>,
     default: () => undefined
   }
 })
@@ -15,33 +19,38 @@ const renderTag = (enable?: boolean) => {
   return <ElTag type={!enable ? 'danger' : 'success'}>{enable ? '启用' : '禁用'}</ElTag>
 }
 
+const renderStatus = (status: number) => {
+  return <ElTag type={status === 0 ? 'danger' : 'success'}>{status === 1 ? '启用' : '禁用'}</ElTag>
+}
+
 const detailSchema = ref<DescriptionsSchema[]>([
   {
-    field: 'type',
+    field: 'component',
     label: '菜单类型',
     span: 24,
     slots: {
       default: (data) => {
-        const type = data.type
-        return <>{type === 1 ? '菜单' : '目录'}</>
+        const comp = data.component
+        if (comp === '#') return <>顶级目录</>
+        if (comp === '##') return <>子目录</>
+        return <>菜单</>
       }
     }
   },
   {
-    field: 'parentName',
-    label: '父级菜单'
+    field: 'parentId',
+    label: '父级菜单',
+    slots: {
+      default: (data) => <>{data.parentId && data.parentId !== 0 ? `ID: ${data.parentId}` : '顶级'}</>
+    }
   },
   {
-    field: 'meta.title',
-    label: '菜单名称'
-  },
-  {
-    field: 'component',
-    label: '组件',
+    field: 'metaTitle',
+    label: '菜单名称',
     slots: {
       default: (data) => {
-        const component = data.component
-        return <>{component === '#' ? '顶级目录' : component === '##' ? '子目录' : component}</>
+        const title = t(data.metaTitle)
+        return <>{title !== data.metaTitle ? title : data.metaTitle}</>
       }
     }
   },
@@ -50,119 +59,91 @@ const detailSchema = ref<DescriptionsSchema[]>([
     label: '组件名称'
   },
   {
-    field: 'meta.icon',
-    label: '图标',
-    slots: {
-      default: (data) => {
-        const icon = data.icon
-        if (icon) {
-          return (
-            <>
-              <Icon icon={icon} />
-            </>
-          )
-        } else {
-          return null
-        }
-      }
-    }
-  },
-  {
     field: 'path',
     label: '路径'
   },
   {
-    field: 'meta.activeMenu',
-    label: '高亮菜单'
-  },
-  {
-    field: 'permissionList',
-    label: '按钮权限',
-    span: 24,
+    field: 'component',
+    label: '组件',
     slots: {
-      default: (data: any) => (
-        <>
-          {data?.permissionList?.map((v) => {
-            return (
-              <ElTag class="mr-1" key={v.value}>
-                {v.label}
-              </ElTag>
-            )
-          })}
-        </>
-      )
+      default: (data) => {
+        const comp = data.component
+        return <>{comp === '#' ? '顶级目录' : comp === '##' ? '子目录' : comp}</>
+      }
     }
   },
   {
-    field: 'menuState',
+    field: 'redirect',
+    label: '重定向',
+    slots: {
+      default: (data) => <>{data.redirect || '-'}</>
+    }
+  },
+  {
+    field: 'metaIcon',
+    label: '图标',
+    slots: {
+      default: (data) => {
+        const icon = data.metaIcon
+        if (icon) return <Icon icon={icon} />
+        return null
+      }
+    }
+  },
+  {
+    field: 'sortOrder',
+    label: '排序',
+    slots: {
+      default: (data) => <>{data.sortOrder ?? 0}</>
+    }
+  },
+  {
+    field: 'status',
     label: '菜单状态',
     slots: {
-      default: (data) => {
-        return renderTag(data.menuState)
-      }
+      default: (data) => renderStatus(data.status)
     }
   },
   {
-    field: 'meta.hidden',
+    field: 'metaHidden',
     label: '是否隐藏',
     slots: {
-      default: (data) => {
-        return renderTag(data.enableHidden)
-      }
+      default: (data) => renderTag(data.metaHidden)
     }
   },
   {
-    field: 'meta.alwaysShow',
+    field: 'metaAlwaysShow',
     label: '是否一直显示',
     slots: {
-      default: (data) => {
-        return renderTag(data.enableDisplay)
-      }
+      default: (data) => renderTag(data.metaAlwaysShow)
     }
   },
   {
-    field: 'meta.noCache',
+    field: 'metaNoCache',
     label: '是否清除缓存',
     slots: {
-      default: (data) => {
-        return renderTag(data.enableCleanCache)
-      }
+      default: (data) => renderTag(data.metaNoCache)
     }
   },
   {
-    field: 'meta.breadcrumb',
+    field: 'metaBreadcrumb',
     label: '是否显示面包屑',
     slots: {
-      default: (data) => {
-        return renderTag(data.enableShowCrumb)
-      }
+      default: (data) => renderTag(data.metaBreadcrumb)
     }
   },
   {
-    field: 'meta.affix',
+    field: 'metaAffix',
     label: '是否固定标签页',
     slots: {
-      default: (data) => {
-        return renderTag(data.enablePinnedTab)
-      }
+      default: (data) => renderTag(data.metaAffix)
     }
   },
   {
-    field: 'meta.noTagsView',
+    field: 'metaNoTagsView',
     label: '是否隐藏标签页',
     slots: {
-      default: (data) => {
-        return renderTag(data.enableHiddenTab)
-      }
-    }
-  },
-  {
-    field: 'meta.canTo',
-    label: '是否可跳转',
-    slots: {
-      default: (data) => {
-        return renderTag(data.enableSkip)
-      }
+      default: (data) => renderTag(data.metaNoTagsView)
     }
   }
 ])

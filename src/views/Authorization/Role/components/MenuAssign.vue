@@ -2,8 +2,12 @@
 import { ref, watch, nextTick, PropType } from 'vue'
 import { ElDrawer, ElTree, ElMessage, ElButton } from 'element-plus'
 import { getRoleMenuIdsApi, assignRoleMenusApi } from '@/api/role'
-import { getMenuListApi } from '@/api/menu'
+import { getMenuTreeApi } from '@/api/menu'
 import type { RoleVO } from '@/api/role/types'
+import type { MenuVO } from '@/api/menu/types'
+import { useI18n } from '@/hooks/web/useI18n'
+
+const { t } = useI18n()
 
 const props = defineProps({
   role: {
@@ -19,13 +23,18 @@ const emit = defineEmits<{
 const visible = defineModel<boolean>({ required: true })
 
 const treeRef = ref<InstanceType<typeof ElTree>>()
-const treeData = ref<any[]>([])
+const treeData = ref<MenuVO[]>([])
 const treeLoading = ref(false)
 const saveLoading = ref(false)
 
 const treeProps = {
   children: 'children',
-  label: (data: any) => data?.meta?.title || data?.title || ''
+  label: (data: MenuVO) => {
+    const title = data?.metaTitle
+    if (!title) return ''
+    const translated = t(title)
+    return translated !== title ? translated : title
+  }
 }
 
 // 打开抽屉：并发拉菜单树 + 已绑 menuIds
@@ -34,10 +43,10 @@ const loadData = async () => {
   treeLoading.value = true
   try {
     const [menuRes, boundRes] = await Promise.all([
-      getMenuListApi(),
+      getMenuTreeApi(),
       getRoleMenuIdsApi(props.role.id)
     ])
-    treeData.value = menuRes?.data?.list || []
+    treeData.value = menuRes?.data?.records || []
     await nextTick()
     const menuIds = boundRes?.data?.menuIds || []
     // check-strictly 模式下逐个勾选，不联动父子

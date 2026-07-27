@@ -1,117 +1,32 @@
-<script setup lang="tsx">
+<script setup lang="ts">
 import { Form, FormSchema } from '@/components/Form'
 import { useForm } from '@/hooks/web/useForm'
-import { PropType, reactive, watch, ref, unref } from 'vue'
+import { PropType, reactive, watch } from 'vue'
 import { useValidator } from '@/hooks/web/useValidator'
 import { useI18n } from '@/hooks/web/useI18n'
-import { getMenuListApi } from '@/api/menu'
-import { ElButton, ElInput, ElPopconfirm, ElTable, ElTableColumn, ElTag } from 'element-plus'
-import AddButtonPermission from './AddButtonPermission.vue'
-import { BaseButton } from '@/components/Button'
-import { cloneDeep } from 'lodash-es'
+import { getMenuTreeApi } from '@/api/menu'
+import type { MenuVO, MenuCreatePayload } from '@/api/menu/types'
 
 const { t } = useI18n()
-
 const { required } = useValidator()
 
 const props = defineProps({
   currentRow: {
-    type: Object as PropType<any>,
-    default: () => null
+    type: Object as PropType<MenuVO | undefined>,
+    default: () => undefined
   }
 })
 
-const handleClose = async (tag: any) => {
-  const formData = await getFormData()
-  // 删除对应的权限
-  setValues({
-    permissionList: formData?.permissionList?.filter((v: any) => v.value !== tag.value)
-  })
-}
-
-const handleEdit = async (row: any) => {
-  // 深拷贝当前行数据到编辑行
-  permissionEditingRow.value = { ...row }
-}
-
-const handleSave = async () => {
-  const formData = await getFormData()
-  const index = formData?.permissionList?.findIndex((x) => x.id === permissionEditingRow.value.id)
-  if (index !== -1) {
-    formData.permissionList[index] = { ...permissionEditingRow.value }
-    permissionEditingRow.value = null // 重置编辑状态
-  }
-}
-
-const showDrawer = ref(false)
-// 存储正在编辑的行的数据
-const permissionEditingRow = ref<any>(null)
-
 const formSchema = reactive<FormSchema[]>([
-  {
-    field: 'type',
-    label: '菜单类型',
-    component: 'RadioButton',
-    value: 0,
-    colProps: {
-      span: 24
-    },
-    componentProps: {
-      options: [
-        {
-          label: '目录',
-          value: 0
-        },
-        {
-          label: '菜单',
-          value: 1
-        }
-      ],
-      on: {
-        change: async (val: number) => {
-          const formData = await getFormData()
-          if (val === 1) {
-            setSchema([
-              {
-                field: 'component',
-                path: 'componentProps.disabled',
-                value: false
-              }
-            ])
-            setValues({
-              component: unref(cacheComponent)
-            })
-          } else {
-            setSchema([
-              {
-                field: 'component',
-                path: 'componentProps.disabled',
-                value: true
-              }
-            ])
-
-            if (formData.parentId === void 0) {
-              setValues({
-                component: '#'
-              })
-            } else {
-              setValues({
-                component: '##'
-              })
-            }
-          }
-        }
-      }
-    }
-  },
   {
     field: 'parentId',
     label: '父级菜单',
     component: 'TreeSelect',
+    colProps: { span: 24 },
     componentProps: {
       nodeKey: 'id',
       props: {
-        label: 'title',
+        label: (data: MenuVO) => t(data.metaTitle) || data.metaTitle,
         value: 'id',
         children: 'children'
       },
@@ -120,290 +35,164 @@ const formSchema = reactive<FormSchema[]>([
       checkStrictly: true,
       checkOnClickNode: true,
       clearable: true,
-      on: {
-        change: async (val: number) => {
-          const formData = await getFormData()
-          if (val && formData.type === 0) {
-            setValues({
-              component: '##'
-            })
-          } else if (!val && formData.type === 0) {
-            setValues({
-              component: '#'
-            })
-          } else if (formData.type === 1) {
-            setValues({
-              component: unref(cacheComponent) ?? ''
-            })
-          }
-        }
-      }
+      placeholder: '不选则为顶级菜单'
     },
     optionApi: async () => {
-      const res = await getMenuListApi()
-      return res.data.list || []
+      const res = await getMenuTreeApi()
+      return res?.data?.records || []
     }
   },
   {
-    field: 'meta.title',
+    field: 'metaTitle',
     label: t('menu.menuName'),
-    component: 'Input'
-  },
-  {
-    field: 'component',
-    label: '组件',
     component: 'Input',
-    value: '#',
-    componentProps: {
-      disabled: true,
-      placeholder: '#为顶级目录，##为子目录',
-      on: {
-        change: (val: string) => {
-          cacheComponent.value = val
-        }
-      }
-    }
+    componentProps: { placeholder: '菜单标题（支持 i18n key，如 router.dashboard）' }
   },
   {
     field: 'name',
     label: t('menu.name'),
-    component: 'Input'
-  },
-  {
-    field: 'meta.icon',
-    label: t('menu.icon'),
-    component: 'Input'
+    component: 'Input',
+    componentProps: { placeholder: '路由名，大驼峰，全局唯一' }
   },
   {
     field: 'path',
     label: t('menu.path'),
-    component: 'Input'
+    component: 'Input',
+    componentProps: { placeholder: '路由路径' }
   },
   {
-    field: 'meta.activeMenu',
-    label: t('menu.activeMenu'),
-    component: 'Input'
+    field: 'component',
+    label: t('menu.component'),
+    component: 'Input',
+    componentProps: { placeholder: '# 顶层布局 / ## 父级布局 / views/xxx' }
+  },
+  {
+    field: 'redirect',
+    label: '重定向',
+    component: 'Input',
+    componentProps: { placeholder: '选填' }
+  },
+  {
+    field: 'metaIcon',
+    label: t('menu.icon'),
+    component: 'Input',
+    componentProps: { placeholder: '如 vi-ant-design:setting-filled' }
+  },
+  {
+    field: 'sortOrder',
+    label: '排序',
+    component: 'InputNumber',
+    componentProps: { min: 0, controlsPosition: 'right' },
+    value: 0
   },
   {
     field: 'status',
     label: t('menu.status'),
     component: 'Select',
+    value: 1,
     componentProps: {
       options: [
-        {
-          label: t('userDemo.disable'),
-          value: 0
-        },
-        {
-          label: t('userDemo.enable'),
-          value: 1
-        }
+        { label: t('userDemo.disable'), value: 0 },
+        { label: t('userDemo.enable'), value: 1 }
       ]
     }
   },
   {
-    field: 'permissionList',
-    label: t('menu.permission'),
-    component: 'CheckboxGroup',
-    colProps: {
-      span: 24
-    },
-    formItemProps: {
-      slots: {
-        default: (data: any) => (
-          <>
-            <BaseButton
-              class="m-t-5px"
-              type="primary"
-              size="small"
-              onClick={() => (showDrawer.value = true)}
-            >
-              添加权限
-            </BaseButton>
-            <ElTable data={data?.permissionList}>
-              <ElTableColumn type="index" prop="id" />
-              <ElTableColumn
-                prop="value"
-                label="Value"
-                v-slots={{
-                  default: ({ row }: any) =>
-                    permissionEditingRow.value && permissionEditingRow.value.id === row.id ? (
-                      <ElInput v-model={permissionEditingRow.value.value} size="small" />
-                    ) : (
-                      <span>{row.value}</span>
-                    )
-                }}
-              />
-              <ElTableColumn
-                prop="label"
-                label="Label"
-                v-slots={{
-                  default: ({ row }: any) =>
-                    permissionEditingRow.value && permissionEditingRow.value.id === row.id ? (
-                      <ElInput v-model={permissionEditingRow.value.label} size="small" />
-                    ) : (
-                      <ElTag class="mr-1" key={row.value}>
-                        {row.label}
-                      </ElTag>
-                    )
-                }}
-              />
-              <ElTableColumn
-                label="Operations"
-                width="180"
-                v-slots={{
-                  default: ({ row }: any) =>
-                    permissionEditingRow.value && permissionEditingRow.value.id === row.id ? (
-                      <ElButton size="small" type="primary" onClick={handleSave}>
-                        确定
-                      </ElButton>
-                    ) : (
-                      <>
-                        <ElButton size="small" type="primary" onClick={() => handleEdit(row)}>
-                          编辑
-                        </ElButton>
-                        <ElPopconfirm
-                          title="Are you sure to delete this?"
-                          onConfirm={() => handleClose(row)}
-                        >
-                          {{
-                            reference: () => (
-                              <ElButton size="small" type="danger">
-                                删除
-                              </ElButton>
-                            )
-                          }}
-                        </ElPopconfirm>
-                      </>
-                    )
-                }}
-              />
-            </ElTable>
-          </>
-        )
-      }
-    }
-  },
-  {
-    field: 'meta.hidden',
+    field: 'metaHidden',
     label: t('menu.hidden'),
-    component: 'Switch'
+    component: 'Switch',
+    value: false
   },
   {
-    field: 'meta.alwaysShow',
+    field: 'metaAlwaysShow',
     label: t('menu.alwaysShow'),
-    component: 'Switch'
+    component: 'Switch',
+    value: false
   },
   {
-    field: 'meta.noCache',
+    field: 'metaNoCache',
     label: t('menu.noCache'),
-    component: 'Switch'
+    component: 'Switch',
+    value: false
   },
   {
-    field: 'meta.breadcrumb',
+    field: 'metaBreadcrumb',
     label: t('menu.breadcrumb'),
-    component: 'Switch'
+    component: 'Switch',
+    value: true
   },
   {
-    field: 'meta.affix',
+    field: 'metaAffix',
     label: t('menu.affix'),
-    component: 'Switch'
+    component: 'Switch',
+    value: false
   },
   {
-    field: 'meta.noTagsView',
+    field: 'metaNoTagsView',
     label: t('menu.noTagsView'),
-    component: 'Switch'
-  },
-  {
-    field: 'meta.canTo',
-    label: t('menu.canTo'),
-    component: 'Switch'
+    component: 'Switch',
+    value: false
   }
 ])
 
 const rules = reactive({
-  component: [required()],
+  metaTitle: [required()],
+  name: [required()],
   path: [required()],
-  'meta.title': [required()]
+  component: [required()]
 })
 
 const { formRegister, formMethods } = useForm()
-const { setValues, getFormData, getElFormExpose, setSchema } = formMethods
+const { setValues, getFormData, getElFormExpose } = formMethods
 
-const submit = async () => {
+const submit = async (): Promise<MenuCreatePayload | undefined> => {
   const elForm = await getElFormExpose()
-  const valid = await elForm?.validate().catch((err) => {
-    console.log(err)
-  })
-  if (valid) {
-    const formData = await getFormData()
-    return formData
+  const valid = await elForm?.validate().catch(() => false)
+  if (!valid) return
+  const formData = (await getFormData()) as any
+  // parentId 未选时后端默认 0（顶级）
+  if (formData.parentId === undefined || formData.parentId === null || formData.parentId === '') {
+    formData.parentId = 0
   }
+  return formData as MenuCreatePayload
 }
-
-const cacheComponent = ref('')
 
 watch(
   () => props.currentRow,
   (value) => {
-    if (!value) return
-    const currentRow = cloneDeep(value)
-    cacheComponent.value = currentRow.type === 1 ? currentRow.component : ''
-    if (currentRow.parentId === 0) {
-      setSchema([
-        {
-          field: 'component',
-          path: 'componentProps.disabled',
-          value: true
-        }
-      ])
-    } else {
-      setSchema([
-        {
-          field: 'component',
-          path: 'componentProps.disabled',
-          value: false
-        }
-      ])
+    if (!value) {
+      // 新增：默认值由 schema 提供
+      setValues({
+        parentId: undefined,
+        metaTitle: '',
+        name: '',
+        path: '',
+        component: '',
+        redirect: '',
+        metaIcon: '',
+        sortOrder: 0,
+        status: 1,
+        metaHidden: false,
+        metaAlwaysShow: false,
+        metaNoCache: false,
+        metaBreadcrumb: true,
+        metaAffix: false,
+        metaNoTagsView: false
+      })
+      return
     }
-    if (currentRow.type === 1) {
-      setSchema([
-        {
-          field: 'component',
-          path: 'componentProps.disabled',
-          value: false
-        }
-      ])
-    } else {
-      setSchema([
-        {
-          field: 'component',
-          path: 'componentProps.disabled',
-          value: true
-        }
-      ])
-    }
-    setValues(currentRow)
+    setValues({
+      ...value,
+      // 顶级菜单 parentId=0 在 TreeSelect 中要显示为「未选」
+      parentId: value.parentId && value.parentId !== 0 ? value.parentId : undefined
+    })
   },
-  {
-    deep: true,
-    immediate: true
-  }
+  { deep: true, immediate: true }
 )
 
-defineExpose({
-  submit
-})
-
-const confirm = async (data: any) => {
-  const formData = await getFormData()
-  setValues({
-    permissionList: [...(formData?.permissionList || []), data]
-  })
-}
+defineExpose({ submit })
 </script>
 
 <template>
   <Form :rules="rules" @register="formRegister" :schema="formSchema" />
-  <AddButtonPermission v-model="showDrawer" @confirm="confirm" />
 </template>
