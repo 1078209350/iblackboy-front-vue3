@@ -9,7 +9,7 @@ import { useAppStore } from '@/store/modules/app'
 import { usePermissionStore } from '@/store/modules/permission'
 import { useRouter } from 'vue-router'
 import type { RouteLocationNormalizedLoaded, RouteRecordRaw } from 'vue-router'
-import { UserType } from '@/api/login/types'
+import { UserLoginType } from '@/api/login/types'
 import { useValidator } from '@/hooks/web/useValidator'
 import { Icon } from '@/components/Icon'
 import { useUserStore } from '@/store/modules/user'
@@ -233,7 +233,7 @@ const signIn = async () => {
   await formRef?.validate(async (isValid) => {
     if (isValid) {
       loading.value = true
-      const formData = await getFormData<UserType>()
+      const formData = await getFormData<UserLoginType>()
 
       try {
         // 转换参数名适配后端：username -> name
@@ -276,16 +276,13 @@ const signIn = async () => {
   })
 }
 
-// 获取角色信息
+// 获取用户菜单/路由 - 通过 token 拉取该用户所有角色的菜单并集
 const getRole = async () => {
-  // 用登录接口返回的真实 roleName（admin/guest/...），而非登录用户名
-  const params = {
-    roleName: userStore.getUserInfo?.roleName || ''
-  }
+  const token = userStore.getToken
   const res =
     appStore.getDynamicRouter && appStore.getServerDynamicRouter
-      ? await getAdminRoleApi(params)
-      : await getTestRoleApi(params)
+      ? await getAdminRoleApi(token)
+      : await getTestRoleApi(token)
   if (res) {
     const routers = res.data || []
     userStore.setRoleRouters(routers)

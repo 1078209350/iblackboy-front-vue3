@@ -1,10 +1,6 @@
 import request from '@/axios'
 import type { UserType } from './types'
 
-interface RoleParams {
-  roleName: string
-}
-
 // 登录接口 - 对接后端 /api/auth/login (nginx 会去掉 /api 前缀)
 export const loginApi = (data: { name: string; password: string }): Promise<IResponse<any>> => {
   return request.post({ url: '/api/auth/login', data })
@@ -36,13 +32,12 @@ export const getUserListApi = ({ params }: AxiosConfig) => {
   }>({ url: '/mock/user/list', params })
 }
 
-// 获取菜单/路由 - 对接后端 /api/user/menu，按角色返回动态路由树
-export const getAdminRoleApi = (
-  params: RoleParams
-): Promise<IResponse<AppCustomRouteRecordRaw[]>> => {
-  return request.get({ url: '/api/user/menu', params })
+// 获取用户菜单/路由 - 对接后端 /api/user/menu，通过 token 获取该用户所有角色的菜单并集
+export const getAdminRoleApi = (token: string): Promise<IResponse<AppCustomRouteRecordRaw[]>> => {
+  return request.get({ url: '/api/user/menu', params: { token } })
 }
 
-export const getTestRoleApi = (params: RoleParams): Promise<IResponse<string[]>> => {
-  return request.get({ url: '/mock/role/list2', params })
+// 前端 mock 测试用
+export const getTestRoleApi = (token: string): Promise<IResponse<string[]>> => {
+  return request.get({ url: '/mock/role/list2', params: { token } })
 }
