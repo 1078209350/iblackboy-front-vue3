@@ -4,7 +4,6 @@ export interface UserVO {
   nickName?: string
   phone?: string
   avatar?: string
-  roleName?: string
   status: 0 | 1
   createTime?: string
   updateTime?: string
@@ -33,7 +32,6 @@ export interface UserCreatePayload {
   nickName?: string
   phone?: string
   avatar?: string
-  roleName?: string
   status?: 0 | 1
 }
 

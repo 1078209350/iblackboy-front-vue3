@@ -7,6 +7,7 @@ import type {
   UserUpdatePayload,
   UserCreateResult
 } from './types'
+import type { UserRoleIdsResult } from '@/api/role/types'
 
 // 分页查询用户列表
 export const getUserPageApi = (
@@ -35,4 +36,17 @@ export const updateUserApi = (data: UserUpdatePayload): Promise<IResponse> => {
 // 根据 ID 删除用户
 export const deleteUserApi = (id: number): Promise<IResponse> => {
   return request.delete({ url: `/api/user/${id}` })
+}
+
+// 查询用户已绑角色 ID
+export const getUserRoleIdsApi = (id: number): Promise<IResponse<UserRoleIdsResult>> => {
+  return request.get({ url: `/api/user/${id}/roles` })
+}
+
+// 分配用户角色（全量替换）
+export const assignUserRolesApi = (
+  id: number,
+  roleIds: number[]
+): Promise<IResponse> => {
+  return request.put({ url: `/api/user/${id}/roles`, data: { roleIds } })
 }

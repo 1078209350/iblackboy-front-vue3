@@ -16,6 +16,7 @@ import { useTable } from '@/hooks/web/useTable'
 import { Search } from '@/components/Search'
 import Write from './components/Write.vue'
 import Detail from './components/Detail.vue'
+import RoleAssign from './components/RoleAssign.vue'
 import { Dialog } from '@/components/Dialog'
 import { CrudSchema, useCrudSchemas } from '@/hooks/web/useCrudSchemas'
 import { BaseButton } from '@/components/Button'
@@ -40,11 +41,6 @@ const { tableRegister, tableState, tableMethods } = useTable({
 })
 const { total, loading, dataList, pageSize, currentPage } = tableState
 const { getList } = tableMethods
-
-const roleOptions = [
-  { label: 'admin', value: 'admin' },
-  { label: 'guest', value: 'guest' }
-]
 
 const statusOptions = [
   { label: '启用', value: 1 },
@@ -145,29 +141,6 @@ const crudSchemas = reactive<CrudSchema[]>([
     }
   },
   {
-    field: 'roleName',
-    label: '角色',
-    search: { hidden: true },
-    form: {
-      component: 'Select',
-      componentProps: {
-        placeholder: '请选择角色',
-        options: roleOptions
-      }
-    },
-    table: {
-      width: 100,
-      slots: {
-        default: (data: any) => {
-          const row = data.row as UserVO
-          if (!row.roleName) return <span>-</span>
-          const type = row.roleName === 'admin' ? 'danger' : 'info'
-          return <ElTag type={type}>{row.roleName}</ElTag>
-        }
-      }
-    }
-  },
-  {
     field: 'status',
     label: '状态',
     search: { hidden: true },
@@ -227,7 +200,7 @@ const crudSchemas = reactive<CrudSchema[]>([
     detail: { hidden: true },
     search: { hidden: true },
     table: {
-      width: 240,
+      width: 280,
       fixed: 'right',
       slots: {
         default: (data: any) => {
@@ -239,6 +212,9 @@ const crudSchemas = reactive<CrudSchema[]>([
               </BaseButton>
               <BaseButton type="success" link onClick={() => action(row, 'detail')}>
                 {t('exampleDemo.detail')}
+              </BaseButton>
+              <BaseButton type="warning" link onClick={() => openRoleAssign(row)}>
+                分配角色
               </BaseButton>
               <BaseButton type="danger" link onClick={() => delData(row)}>
                 {t('exampleDemo.del')}
@@ -332,6 +308,15 @@ const save = async () => {
     saveLoading.value = false
   }
 }
+
+// 角色分配抽屉
+const roleAssignVisible = ref(false)
+const roleAssignUser = ref<UserVO>()
+
+const openRoleAssign = (row: UserVO) => {
+  roleAssignUser.value = row
+  roleAssignVisible.value = true
+}
 </script>
 
 <template>
@@ -376,5 +361,8 @@ const save = async () => {
         <BaseButton @click="dialogVisible = false">{{ t('dialogDemo.close') }}</BaseButton>
       </template>
     </Dialog>
+
+    <!-- 角色分配抽屉 -->
+    <RoleAssign v-model="roleAssignVisible" :user="roleAssignUser" @success="getList" />
   </ContentWrap>
 </template>
