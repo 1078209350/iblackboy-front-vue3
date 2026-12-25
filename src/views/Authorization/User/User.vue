@@ -61,8 +61,7 @@ const crudSchemas = reactive<CrudSchema[]>([
     label: '头像',
     search: { hidden: true },
     form: {
-      component: 'Input',
-      componentProps: { placeholder: '请输入头像 URL' }
+      component: 'AvatarUpload'
     },
     detail: {
       slots: {
@@ -293,6 +292,8 @@ const save = async () => {
       }
       // 编辑时密码为空则不传，避免覆盖
       if (!payload.password) delete payload.password
+      // 头像被清空时显式传空串，通知后端清除（空值会被表单过滤掉）
+      if (!payload.avatar && currentRow.value?.avatar) payload.avatar = ''
       res = await updateUserApi(payload)
     } else {
       const payload = { ...formData } as UserCreatePayload

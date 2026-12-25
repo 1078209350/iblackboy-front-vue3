@@ -8,10 +8,13 @@ import LockPage from './components/LockPage.vue'
 import { useLockStore } from '@/store/modules/lock'
 import { useUserStore } from '@/store/modules/user'
 import { useRouter } from 'vue-router'
+import defaultAvatar from '@/assets/imgs/avatar.jpg'
 
 const { push } = useRouter()
 
 const userStore = useUserStore()
+
+const avatarUrl = computed(() => userStore.getUserInfo?.avatar || defaultAvatar)
 
 const lockStore = useLockStore()
 
@@ -47,9 +50,9 @@ const toPage = (path: string) => {
   <ElDropdown class="custom-hover" :class="prefixCls" trigger="click">
     <div class="flex items-center">
       <img
-        src="@/assets/imgs/avatar.jpg"
+        :src="avatarUrl"
         alt=""
-        class="w-[calc(var(--logo-height)-25px)] rounded-[50%]"
+        class="w-[calc(var(--logo-height)-25px)] h-[calc(var(--logo-height)-25px)] rounded-[50%] object-cover"
       />
       <span class="<lg:hidden text-14px pl-[5px] text-[var(--top-header-text-color)]">{{
         userStore.getUserInfo?.username
